@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>部门互传</title>
+<style>
+  :root{
+    --green:#00a99a; --green-dark:#006a60; --bg:#f4fbf8; --card:#eff5f2;
+    --ink:#05201c; --muted:#3f4947; --line:#d9e8e3; --white:#fff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.6; padding:28px 20px 60px;
+  }
+  .wrap{max-width:1000px;margin:0 auto}
+  header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:26px}
+  .logo{width:38px;height:38px;border-radius:11px;background:var(--green);display:grid;place-items:center;color:#fff;font-weight:700;font-size:19px;flex:none}
+  h1{font-size:21px;font-weight:700;letter-spacing:.2px}
+  .sub{font-size:13px;color:var(--muted)}
+  .spacer{flex:1}
+  .room-badge{display:flex;align-items:center;gap:8px;background:#e6f6f2;color:var(--green-dark);border-radius:10px;padding:7px 12px;font-size:13px;font-weight:600}
+  .room-badge a{color:var(--green-dark);font-weight:400;font-size:12px;cursor:pointer;text-decoration:underline}
+  .me{display:flex;align-items:center;gap:8px;background:var(--white);border:1px solid var(--line);border-radius:10px;padding:7px 12px}
+  .me label{font-size:12px;color:var(--muted);white-space:nowrap}
+  .me input{border:0;outline:0;background:transparent;font:inherit;font-size:14px;font-weight:600;color:var(--ink);width:140px}
+  .dot{width:9px;height:9px;border-radius:50%;background:#c9d6d2;flex:none}
+  .dot.ok{background:var(--green)} .dot.bad{background:#d9534f}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:20px}
+  .card h2{font-size:15px;font-weight:700;margin-bottom:4px}
+  .card .hint{font-size:12px;color:var(--muted);margin-bottom:16px}
+  .dev{display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid var(--line);border-radius:11px;margin-bottom:9px;cursor:pointer;transition:.15s;background:#fff}
+  .dev:hover{border-color:var(--green)}
+  .dev.sel{border-color:var(--green);background:#e6f6f2;box-shadow:0 0 0 2px rgba(0,169,154,.12)}
+  .avatar{width:34px;height:34px;border-radius:9px;background:var(--card);color:var(--green-dark);display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+  .dev .nm{font-size:14px;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dev .tag{font-size:11px;color:var(--green-dark);background:#e6f6f2;padding:2px 8px;border-radius:20px}
+  .empty{text-align:center;padding:26px 10px;color:var(--muted);font-size:13px;line-height:1.9}
+  .empty b{display:block;color:var(--ink);font-size:14px;margin-bottom:4px}
+  .drop{border:2px dashed var(--line);border-radius:12px;padding:24px 12px;text-align:center;cursor:pointer;transition:.15s;background:#fbfefd}
+  .drop:hover,.drop.over{border-color:var(--green);background:#eefaf7}
+  .drop .big{font-size:26px;color:var(--green);margin-bottom:6px}
+  .drop p{font-size:13px;color:var(--muted)}
+  .drop strong{color:var(--green-dark)}
+  input[type=file]{display:none}
+  .queue{margin-top:14px}
+  .frow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px;flex-wrap:wrap}
+  .frow .fn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:120px}
+  .frow .fs{color:var(--muted);font-size:12px;white-space:nowrap}
+  .frow .fx{cursor:pointer;color:var(--muted);border:0;background:none;font-size:16px;line-height:1}
+  .bar{height:5px;background:var(--card);border-radius:5px;overflow:hidden;margin-top:6px;width:100%}
+  .bar i{display:block;height:100%;width:0;background:var(--green);transition:width .15s}
+  .btn{display:block;width:100%;margin-top:14px;padding:11px;border:0;border-radius:10px;background:var(--green);color:#fff;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+  .btn:hover{background:var(--green-dark)}
+  .btn:disabled{background:#b9cfca;cursor:not-allowed}
+  .inbox{margin-top:18px}
+  .inrow{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:13px;flex-wrap:wrap}
+  .inrow:last-child{border-bottom:0}
+  .inrow .fi{flex:1;min-width:180px}
+  .inrow .fi b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .inrow .fi span{color:var(--muted);font-size:12px}
+  .dl{padding:7px 15px;border-radius:9px;background:var(--green);color:#fff;text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap}
+  .dl:hover{background:var(--green-dark)}
+  .foot{margin-top:22px;font-size:12px;color:var(--muted);text-align:center;line-height:1.9}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:30;max-width:90vw}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.err{background:#a5322f}
+  /* 进入部门面板 */
+  .gate{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:20;padding:20px}
+  .gate-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:30px;max-width:410px;width:100%;box-shadow:0 12px 40px rgba(5,32,28,.08)}
+  .gate-card h2{font-size:19px;margin-bottom:6px}
+  .gate-card p{font-size:12.5px;color:var(--muted);margin-bottom:16px;line-height:1.8}
+  .gate-card label{display:block;font-size:12px;color:var(--muted);margin:12px 0 5px}
+  .gate-card input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:14px;outline:0;color:var(--ink);background:#fff}
+  .gate-card input:focus{border-color:var(--green)}
+  .gate-err{display:none;color:#8a2b28;background:#fdecea;border:1px solid #f3c6c1;border-radius:9px;padding:10px 12px;font-size:12.5px;margin-top:12px;line-height:1.75;white-space:pre-line}
+  .gate-err.show{display:block}
+  .gate-hint{font-size:11.5px;color:var(--muted);margin-top:5px;line-height:1.6;min-height:16px}
+  .gate-card label .tip{font-weight:400;color:var(--muted);font-size:11px}
+  .pin-row{display:flex;align-items:center;gap:8px}
+  .pin-row input[type=text],.pin-row input[type=password]{flex:1}
+  .gate-card label.showpin{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted);white-space:nowrap;cursor:pointer;margin:0}
+  .gate-card label.showpin input{width:auto;margin:0;flex:none}
+  /* 操作记录面板 */
+  .logbtn{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:7px 13px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
+  .logbtn:hover{border-color:var(--green);color:var(--green-dark)}
+  .logpanel{position:fixed;inset:0;background:rgba(5,32,28,.38);display:none;z-index:28;padding:20px;overflow:auto}
+  .logpanel.show{display:block}
+  .log-card{background:#fff;border:1px solid var(--line);border-radius:16px;max-width:740px;margin:30px auto;padding:20px 22px}
+  .log-head{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+  .log-head h2{font-size:16px;flex:1}
+  .log-head .x{border:0;background:none;font-size:22px;line-height:1;color:var(--muted);cursor:pointer;padding:0 4px}
+  .log-tip{font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.7}
+  .lrow{display:flex;gap:9px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px;align-items:baseline}
+  .lrow:last-child{border-bottom:0}
+  .lt{color:var(--muted);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .lbadge{font-size:11px;padding:1px 8px;border-radius:20px;white-space:nowrap;flex:none;font-weight:600}
+  .lbadge.in{background:#e6f6f2;color:var(--green-dark)}
+  .lbadge.out{background:#e8f0fb;color:#2b5c9b}
+  .lbadge.dl{background:#f2ecfb;color:#6b4ba8}
+  .lbadge.err{background:#fdecea;color:#a5322f}
+  .ltext{flex:1;min-width:0;word-break:break-all}
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate">
+  <div class="gate-card">
+    <div class="logo">L</div>
+    <h2>进入你的部门</h2>
+    <p>不同部门互相看不见。<b>第一个进这个部门的人自己设 PIN</b>，把部门名和 PIN 告诉同部门同事，他们输一样的就能进来。</p>
+    <label>部门名称 <span class="tip">（同部门才互相看得见）</span></label>
+    <input id="roomInput" list="roomList" placeholder="例如 销售部" maxlength="30" autocomplete="off">
+    <datalist id="roomList"></datalist>
+    <div class="gate-hint" id="roomHint"></div>
+    <label>部门 PIN <span class="tip">（已存在的部门要输当时设的那个，不是本机名称）</span></label>
+    <div class="pin-row">
+      <input id="pinInput" type="password" placeholder="第一次进来自己设" maxlength="30" autocomplete="off">
+      <label class="showpin"><input type="checkbox" id="showPin"> 显示</label>
+    </div>
+    <label>本机名称 <span class="tip">（给自己电脑起个名，别把 PIN 填这儿）</span></label>
+    <input id="gateName" maxlength="40" placeholder="例如 小张的电脑" autocomplete="off">
+    <button class="btn" id="enterBtn">进入</button>
+    <div class="gate-err" id="gateErr"></div>
+  </div>
+</div>
+
+<div id="app" style="display:none">
+<div class="wrap">
+  <header>
+    <div class="logo">L</div>
+    <div>
+      <h1>部门互传</h1>
+      <div class="sub">同一个部门内，直接把文件发给同事</div>
+    </div>
+    <div class="spacer"></div>
+    <button class="logbtn" id="logBtn">记录</button>
+    <div class="room-badge" id="roomBadge">— <a id="switchBtn">切换部门</a></div>
+    <div class="me">
+      <span class="dot" id="dot"></span>
+      <label>本机名称</label>
+      <input id="nameInput" maxlength="40">
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <h2>本部门设备</h2>
+      <div class="hint">点一下选中接收方 · 每 2 秒自动刷新 · 别的部门看不到</div>
+      <div id="devices"></div>
+    </section>
+
+    <section class="card">
+      <h2>发送文件</h2>
+      <div class="hint" id="targetHint">先去左边选一台设备</div>
+      <div class="drop" id="drop">
+        <div class="big">＋</div>
+        <p><strong>点击选择文件</strong>，或者把文件拖进来</p>
+        <p>可以一次选多个</p>
+      </div>
+      <input type="file" id="fileInput" multiple>
+      <div class="queue" id="queue"></div>
+      <button class="btn" id="sendBtn" disabled>发送</button>
+    </section>
+  </div>
+
+  <section class="card inbox">
+    <h2>收到的文件</h2>
+    <div class="hint">同事发给你的文件会出现在这里，点下载就存到本机</div>
+    <div id="inbox"></div>
+  </section>
+
+  <div class="foot">
+    只有同一个部门、PIN 一致的设备能互相看见和互传。<br>
+    服务端窗口别关 · 跨办公室（不同宽带）怎么让所有人访问，看 `05` 文档
+  </div>
+</div>
+</div>
+<div class="logpanel" id="logPanel">
+  <div class="log-card">
+    <div class="log-head"><h2>本部门记录</h2><button class="x" id="logClose">×</button></div>
+    <div class="log-tip">谁进来、谁传给谁、谁下载了。只显示自己部门；完整日志在服务机的 logs 文件夹里，按天一个文件。</div>
+    <div id="logList"><div class="empty">加载中…</div></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const ADJ = ['Solid','Quiet','Bright','Calm','Swift','Brave','Lucky','Gentle','Clever','Merry'];
+const NOUN = ['Mushroom','Otter','Panda','Comet','Maple','Pebble','Lantern','Falcon','Cactus','Harbor'];
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const KEY = 'lanshare_v2';
+
+let me = { id: null, name: '', room: '', pin: '' };
+let target = null, queue = [], timers = [];
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(me)); } catch (_) {} }
+function loadCfg() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) { return null; } }
+const fmt = n => n < 1024 ? n + ' B' : n < 1048576 ? (n/1024).toFixed(1) + ' KB' : (n/1048576).toFixed(1) + ' MB';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function toast(msg, err) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (err ? ' err' : '');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.className = 'toast', 2600);
+}
+function status(ok) { $('#dot').className = 'dot ' + (ok ? 'ok' : 'bad'); }
+
+async function api(url, opt) {
+  let o = opt || {};
+  try { o = Object.assign({ signal: AbortSignal.timeout(5000) }, o); } catch (_) {}
+  const r = await fetch(url, o);
+  if (!r.ok) throw new Error((await r.text()).slice(0, 140));
+  return r.json();
+}
+const cfgBody = () => JSON.stringify({ id: me.id, name: me.name, room: me.room, pin: me.pin });
+
+async function join() {
+  const d = await api('/api/join', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: cfgBody() });
+  me.id = d.id; me.room = d.room; save(); status(true);
+}
+async function beat() {
+  await api('/api/heartbeat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: cfgBody() });
+}
+
+function renderDevices(list) {
+  const others = list.filter(d => d.id !== me.id);
+  const box = $('#devices');
+  if (!others.length) {
+    box.innerHTML = '<div class="empty"><b>本部门还没人上线</b>让同事打开同一个网址<br>进同一个部门、输同一个 PIN，就会显示在这里</div>';
+    if (target) { target = null; refreshSend(); }
+    return;
+  }
+  box.innerHTML = others.map(d =>
+    '<div class="dev' + (d.id === target ? ' sel' : '') + '" data-id="' + d.id + '">' +
+      '<div class="avatar">' + esc(d.name.trim().charAt(0).toUpperCase() || '?') + '</div>' +
+      '<div class="nm">' + esc(d.name) + '</div><div class="tag">在线</div></div>'
+  ).join('');
+  box.querySelectorAll('.dev').forEach(el => el.onclick = () => {
+    target = el.dataset.id; renderDevices(list); refreshSend();
+  });
+  if (target && !others.some(d => d.id === target)) { target = null; refreshSend(); }
+}
+
+function renderQueue() {
+  const box = $('#queue');
+  if (!queue.length) { box.innerHTML = ''; refreshSend(); return; }
+  box.innerHTML = queue.map((f, i) =>
+    '<div class="frow"><div class="fn">' + esc(f.name) + '</div>' +
+    '<div class="fs">' + fmt(f.size) + '</div>' +
+    '<button class="fx" data-i="' + i + '" title="移除">×</button>' +
+    '<div class="bar"><i id="pb' + i + '"></i></div></div>'
+  ).join('');
+  box.querySelectorAll('.fx').forEach(b => b.onclick = () => { queue.splice(+b.dataset.i, 1); renderQueue(); });
+  refreshSend();
+}
+function refreshSend() {
+  $('#sendBtn').disabled = !target || !queue.length;
+  $('#targetHint').textContent = target ? '已选接收方，可以发了' : '先去左边选一台设备';
+}
+
+function sendOne(file, idx) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', '/api/send');
+    x.setRequestHeader('x-from-id', me.id);
+    x.setRequestHeader('x-from', encodeURIComponent(me.name));
+    x.setRequestHeader('x-to', encodeURIComponent(target));
+    x.setRequestHeader('x-filename', encodeURIComponent(file.name));
+    x.upload.onprogress = e => {
+      if (e.lengthComputable) {
+        const bar = document.getElementById('pb' + idx);
+        if (bar) bar.style.width = Math.round(e.loaded / e.total * 100) + '%';
+      }
+    };
+    x.onload = () => x.status === 200 ? resolve() : reject(new Error(x.responseText.slice(0, 100)));
+    x.onerror = () => reject(new Error('网络断了'));
+    x.send(file);
+  });
+}
+
+function renderInbox(list) {
+  const box = $('#inbox');
+  if (!list.length) { box.innerHTML = '<div class="empty">暂时没有收到文件</div>'; return; }
+  box.innerHTML = list.slice().reverse().map(f =>
+    '<div class="inrow"><div class="fi"><b>' + esc(f.filename) + '</b>' +
+    '<span>来自 ' + esc(f.from) + ' · ' + fmt(f.size) + ' · ' + new Date(f.at).toLocaleString('zh-CN') + '</span></div>' +
+    '<a class="dl" href="/api/download?token=' + f.token + '&from=' + encodeURIComponent(me.id) + '" download="' + esc(f.filename) + '">下载</a></div>'
+  ).join('');
+}
+
+// ---- 操作记录 ----
+const pad2 = n => String(n).padStart(2, '0');
+const LOGTYPE = {
+  '进入': ['in', '进入'], '进入失败': ['err', '进入失败'],
+  '发送': ['out', '发送'], '发送失败': ['err', '发送失败'],
+  '下载': ['dl', '下载'], '下载失败': ['err', '下载失败'],
+  '启动': ['in', '服务启动'],
+};
+function renderLogs(list) {
+  const box = $('#logList');
+  if (!list || !list.length) { box.innerHTML = '<div class="empty">还没有记录</div>'; return; }
+  box.innerHTML = list.map(r => {
+    const t = new Date(r.at);
+    const time = pad2(t.getHours()) + ':' + pad2(t.getMinutes()) + ':' + pad2(t.getSeconds());
+    const m = LOGTYPE[r.type] || ['in', r.type];
+    let txt;
+    if (r.type === '发送' || r.type === '发送失败') {
+      txt = esc(r.who) + ' → ' + esc(r.to) + ' · ' + esc(r.file) + (r.size ? ' · ' + fmt(r.size) : '') + (r.note ? ' · ' + esc(r.note) : '');
+    } else if (r.type === '下载' || r.type === '下载失败') {
+      txt = esc(r.who || '某设备') + ' 取走 ' + esc(r.file || '') + (r.note ? ' · ' + esc(r.note) : '');
+    } else if (r.type === '进入' || r.type === '进入失败') {
+      txt = esc(r.who || '') + (r.room ? ' 进「' + esc(r.room) + '」' : '') + (r.note ? ' · ' + esc(r.note) : '') + (r.ip ? ' · ' + esc(r.ip) : '');
+    } else {
+      txt = esc(r.note || r.who || '');
+    }
+    return '<div class="lrow"><span class="lt">' + time + '</span><span class="lbadge ' + m[0] + '">' + m[1] + '</span><span class="ltext">' + txt + '</span></div>';
+  }).join('');
+}
+async function loadLogs() {
+  try {
+    const q = 'room=' + encodeURIComponent(me.room) + '&pin=' + encodeURIComponent(me.pin) + '&limit=100';
+    const d = await api('/api/logs?' + q);
+    renderLogs(d.logs);
+  } catch (e) {
+    $('#logList').innerHTML = '<div class="empty">读不到记录：' + esc(e.message) + '</div>';
+  }
+}
+
+async function poll() {
+  try {
+    const q = 'room=' + encodeURIComponent(me.room) + '&pin=' + encodeURIComponent(me.pin);
+    const [d, i] = await Promise.all([
+      api('/api/devices?' + q),
+      api('/api/inbox?id=' + encodeURIComponent(me.id))
+    ]);
+    status(true);
+    renderDevices(d.devices);
+    renderInbox(i.files);
+    if ($('#logPanel').classList.contains('show')) loadLogs();
+  } catch (e) { status(false); }
+}
+
+// ---- 进入部门 ----
+function gateErr(msg) {
+  const e = $('#gateErr');
+  e.textContent = msg;
+  e.className = 'gate-err show';
+}
+function gateErrHide() {
+  const e = $('#gateErr');
+  e.textContent = '';
+  e.className = 'gate-err';
+}
+
+function showGate() {
+  $('#gate').style.display = 'grid';
+  $('#app').style.display = 'none';
+  $('#gateName').value = me.name || (pick(ADJ) + ' ' + pick(NOUN));
+  gateErrHide();
+
+  let known = [];
+  const hint = () => {
+    const v = $('#roomInput').value.trim();
+    $('#roomHint').textContent = !v ? ''
+      : known.indexOf(v) >= 0 ? '这个部门已经建过了 → 要输当时设的 PIN'
+      : '这是个新部门 → 你填的 PIN 就是以后大家要输的 PIN';
+  };
+
+  // 事件一律先绑好，绝不让任何网络请求挡住「进入」按钮
+  $('#roomInput').addEventListener('input', hint);
+  $('#roomInput').addEventListener('change', hint);
+  $('#showPin').onchange = e => { $('#pinInput').type = e.target.checked ? 'text' : 'password'; };
+  $('#pinInput').addEventListener('input', gateErrHide);
+
+  $('#enterBtn').onclick = async () => {
+    const room = $('#roomInput').value.trim();
+    const pin = $('#pinInput').value.trim();
+    const name = $('#gateName').value.trim() || (pick(ADJ) + ' ' + pick(NOUN));
+    if (!room || !pin) { gateErr('部门名和 PIN 都得填，两个都不能空。'); return; }
+    gateErrHide();
+    me = { id: me.id, name, room, pin };
+    const btn = $('#enterBtn');
+    btn.disabled = true; btn.textContent = '进入中…';
+    try {
+      await join();
+      $('#gate').style.display = 'none';
+      start();
+    } catch (e) {
+      const raw = String(e.message || e);
+      // 出错就把 PIN 切成明文，别再对着圆点猜
+      try { $('#pinInput').type = 'text'; $('#showPin').checked = true; } catch (_) {}
+      let msg;
+      if (raw.indexOf('PIN') >= 0 || raw.indexOf('403') >= 0) {
+        msg = '进不去：部门「' + room + '」已经有人建过了，你填的 PIN 不对。\n\n' +
+              '已经把 PIN 框切成明文了，看看自己填的是什么。\n' +
+              '要进这个部门，得输当时建部门时设的那个 PIN —— 不是「本机名称」那一栏。\n\n' +
+              '忘了 PIN：换个部门名新建一个最省事；或者看 06 文档最后一节重置（会清空部门记录）。';
+      } else {
+        msg = '进不去：' + raw + '\n\n' +
+              '如果是在预览面板里点的，改用系统浏览器（Chrome/Edge）直接打开 http://127.0.0.1:53317 再试，预览面板有时会拦 API 请求。\n' +
+              '另外确认服务端黑窗口还开着。';
+      }
+      gateErr(msg);
+      btn.disabled = false; btn.textContent = '进入';
+      $('#pinInput').focus();
+    }
+  };
+
+  // 已有部门列表异步取，取不到也完全不影响上面的按钮
+  api('/api/rooms').then(r => {
+    known = r.rooms || [];
+    $('#roomList').innerHTML = known.map(x => '<option value="' + esc(x) + '"></option>').join('');
+    hint();
+  }).catch(() => {});
+}
+
+function start() {
+  $('#app').style.display = 'block';
+  $('#roomBadge').innerHTML = esc(me.room) + ' <a id="switchBtn">切换部门</a>';
+  $('#switchBtn').onclick = () => { try { localStorage.removeItem(KEY); } catch (_) {} location.reload(); };
+  $('#nameInput').value = me.name;
+  $('#nameInput').onchange = e => {
+    me.name = (e.target.value || '').trim().slice(0, 40) || pick(ADJ) + ' ' + pick(NOUN);
+    e.target.value = me.name; save();
+    beat().catch(() => {});
+  };
+  $('#logBtn').onclick = () => { $('#logPanel').classList.add('show'); loadLogs(); };
+  $('#logClose').onclick = () => $('#logPanel').classList.remove('show');
+  $('#logPanel').onclick = e => { if (e.target.id === 'logPanel') $('#logPanel').classList.remove('show'); };
+  $('#drop').onclick = () => $('#fileInput').click();
+  $('#fileInput').onchange = e => { queue.push(...e.target.files); e.target.value = ''; renderQueue(); };
+  ['dragenter','dragover'].forEach(t => $('#drop').addEventListener(t, e => { e.preventDefault(); $('#drop').classList.add('over'); }));
+  ['dragleave','drop'].forEach(t => $('#drop').addEventListener(t, e => { e.preventDefault(); $('#drop').classList.remove('over'); }));
+  $('#drop').addEventListener('drop', e => { queue.push(...e.dataTransfer.files); renderQueue(); });
+  $('#sendBtn').onclick = async () => {
+    if (!target || !queue.length) return;
+    const btn = $('#sendBtn'); btn.disabled = true;
+    const batch = queue.slice(); let ok = 0, fail = 0;
+    for (let i = 0; i < batch.length; i++) {
+      btn.textContent = '发送中 ' + (i + 1) + '/' + batch.length;
+      try { await sendOne(batch[i], i); ok++; } catch (e) { fail++; toast(batch[i].name + ' 失败：' + e.message, true); }
+    }
+    queue = []; renderQueue(); btn.textContent = '发送';
+    if (ok) toast('已发出 ' + ok + ' 个文件' + (fail ? '，' + fail + ' 个失败' : ''));
+  };
+  poll();
+  timers.forEach(clearInterval);
+  timers = [
+    setInterval(() => beat().catch(() => status(false)), 5000),
+    setInterval(poll, 2000),
+  ];
+}
+
+let cached = null;
+try { cached = loadCfg(); } catch (_) {}
+if (cached && cached.room && cached.pin) {
+  me = { ...cached };
+  join().then(start).catch(() => showGate());
+} else showGate();
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# 运行期数据（含 PIN 哈希、设备 ID、文件索引，不入库）
+data.json
+data.json.bak*
+uploads/
+logs/
+
+# 依赖与杂项
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
